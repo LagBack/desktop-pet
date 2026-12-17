@@ -55,6 +55,7 @@ class DesktopPet(QWidget):
         self.direction = 1
         self.state = "idle"
         self.paused = False
+        self.paused_at = None
         self.paused_behavior_remaining = None
         self.dragging = False
         self.drag_offset = QPoint()
@@ -367,8 +368,13 @@ class DesktopPet(QWidget):
             )
             self.behavior_timer.stop()
             self.animation_timer.stop()
+            self.paused_at = time.monotonic()
         else:
-            self.last_tick = time.monotonic()
+            now = time.monotonic()
+            self.last_tick = now
+            if self.hop_started is not None and self.paused_at is not None:
+                self.hop_started += now - self.paused_at
+            self.paused_at = None
 
             # Resume the same animation from the exact frame where it paused.
             fps = max(1, int(self.animations[self.current_animation].get("fps", 4)))
