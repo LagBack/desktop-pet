@@ -9,7 +9,8 @@ The Android implementation lives in `app/` and is intentionally separate from th
 - Runs a foreground service while Zed is visible.
 - Draws Zed from the existing sprite sheet at 4× pixel scale.
 - Supports dragging the floating pet around the screen.
-- Animates the two idle frames.
+- Includes autonomous idle, walking, sitting, and sleeping behavior.
+- Double-tap Zed to pause or resume without changing his current animation frame.
 
 The app reuses the desktop sprite sheet directly from `pets/cat/assets/`; it does not duplicate the image.
 
