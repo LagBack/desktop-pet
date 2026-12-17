@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QPoint
 from PySide6.QtGui import QAction, QImage, QPixmap, QTransform
-from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget, QSystemTrayIcon
 
 ROOT = Path(__file__).resolve().parent
 PET_DIR = ROOT / "pets" / "cat"
@@ -367,6 +367,53 @@ class DesktopPet(QWidget):
 
 
 if __name__ == "__main__":
+    from manager import PetManager
+
     app = QApplication(sys.argv)
+    app.setApplicationName("Desktop Pets")
+    app.setQuitOnLastWindowClosed(False)
+
     pet = DesktopPet()
+    manager = PetManager(pet)
+
+    tray = QSystemTrayIcon(app.style().standardIcon(
+        app.style().StandardPixmap.SP_ComputerIcon
+    ), app)
+    tray.setToolTip("Desktop Pets")
+
+    tray_menu = QMenu()
+    open_manager_action = QAction("Open Desktop Pets", tray_menu)
+    open_manager_action.triggered.connect(manager.show)
+    tray_menu.addAction(open_manager_action)
+
+    toggle_pet_action = QAction("Hide pet", tray_menu)
+    def update_tray_label():
+        toggle_pet_action.setText("Hide pet" if pet.isVisible() else "Show pet")
+    toggle_pet_action.triggered.connect(
+        lambda: (pet.hide() if pet.isVisible() else pet.show(), update_tray_label())
+    )
+    tray_menu.addAction(toggle_pet_action)
+
+    tray_menu.addSeparator()
+    pause_action = QAction("Pause", tray_menu)
+    pause_action.triggered.connect(pet.toggle_pause)
+    tray_menu.addAction(pause_action)
+
+    def update_pause_label():
+        pause_action.setText("Resume" if pet.paused else "Pause")
+    pause_action.triggered.connect(update_pause_label)
+
+    tray_menu.addSeparator()
+    quit_action = QAction("Quit Desktop Pets", tray_menu)
+    quit_action.triggered.connect(app.quit)
+    tray_menu.addAction(quit_action)
+
+    tray.setContextMenu(tray_menu)
+    tray.activated.connect(
+        lambda reason: manager.show()
+        if reason == QSystemTrayIcon.ActivationReason.Trigger else None
+    )
+    tray.show()
+
+    manager.show()
     sys.exit(app.exec())
