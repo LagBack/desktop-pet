@@ -180,9 +180,9 @@ class PetManager(QWidget):
         self.pet_tile.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         self.pet_tile.setIcon(QIcon(tile_pixmap))
         self.pet_tile.setIconSize(QSize(92, 92))
-        self.pet_tile.setText("Orange Cat")
+        self.pet_tile.setText("Zed")
         self.pet_tile.setFixedSize(148, 148)
-        self.pet_tile.setToolTip("Orange Cat — installed and running")
+        self.pet_tile.setToolTip("Zed — installed and running")
         grid.addWidget(self.pet_tile, 0, 0, alignment=Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
         left.addWidget(grid_panel, 1)
@@ -225,7 +225,7 @@ class PetManager(QWidget):
         preview_layout.addWidget(self.preview)
         right.addWidget(preview_frame, 1)
 
-        pet_name = QLabel("Orange Cat")
+        pet_name = QLabel("Zed")
         pet_name.setObjectName("petName")
         right.addWidget(pet_name)
 

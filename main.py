@@ -55,6 +55,8 @@ class DesktopPet(QWidget):
         self.direction = 1
         self.state = "idle"
         self.paused = False
+        self.paused_at = None
+        self.paused_behavior_remaining = None
         self.dragging = False
         self.drag_offset = QPoint()
 
@@ -114,7 +116,10 @@ class DesktopPet(QWidget):
         self.current_animation = name
         self.frame_index = 0
         fps = max(1, int(self.animations[name].get("fps", 4)))
-        self.animation_timer.start(int(1000 / fps))
+        if self.paused:
+            self.animation_timer.stop()
+        else:
+            self.animation_timer.start(int(1000 / fps))
         self.show_frame()
 
     def show_frame(self):
@@ -304,6 +309,9 @@ class DesktopPet(QWidget):
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
+            if self.paused:
+                event.ignore()
+                return
             self.dragging = True
             self.behavior_timer.stop()
             self.hop_started = None
@@ -352,15 +360,31 @@ class DesktopPet(QWidget):
     def toggle_pause(self):
         self.paused = not self.paused
         if self.paused:
+            # Freeze the current behavior, animation frame and any pending
+            # behavior transition without changing the cat's state.
+            self.paused_behavior_remaining = (
+                self.behavior_timer.remainingTime()
+                if self.behavior_timer.isActive() else None
+            )
             self.behavior_timer.stop()
-            self.move_speed = 0
-            self.hop_started = None
-            self.state = "idle"
-            self.set_animation("idle")
-            self.move(self.x(), self.base_y)
+            self.animation_timer.stop()
+            self.paused_at = time.monotonic()
         else:
-            self.last_tick = time.monotonic()
-            self.schedule_next_behavior(random.randint(1500, 4000))
+            now = time.monotonic()
+            self.last_tick = now
+            if self.hop_started is not None and self.paused_at is not None:
+                self.hop_started += now - self.paused_at
+            self.paused_at = None
+
+            # Resume the same animation from the exact frame where it paused.
+            fps = max(1, int(self.animations[self.current_animation].get("fps", 4)))
+            self.animation_timer.start(int(1000 / fps))
+
+            # Continue the pending behavior timer rather than choosing a new
+            # behavior immediately after resuming.
+            if self.paused_behavior_remaining is not None:
+                self.behavior_timer.start(max(0, self.paused_behavior_remaining))
+            self.paused_behavior_remaining = None
 
     def closeEvent(self, event):
         self.save_position()
