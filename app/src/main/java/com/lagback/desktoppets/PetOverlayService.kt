@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
@@ -30,9 +31,11 @@ class PetOverlayService : Service() {
     private fun showPet() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         petView = PetOverlayView(this)
+        // Size the sprite in dp so it remains comfortably visible on high-density phones.
+        val petSize = (32 * 4 * resources.displayMetrics.density).toInt()
         val params = WindowManager.LayoutParams(
-            32 * 4,
-            32 * 4,
+            petSize,
+            petSize,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
