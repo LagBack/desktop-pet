@@ -182,7 +182,7 @@ class PetManager(QWidget):
         self.pet_tile.setIconSize(QSize(92, 92))
         self.pet_tile.setText("Zed")
         self.pet_tile.setFixedSize(148, 148)
-        self.pet_tile.setToolTip("Orange Cat — installed and running")
+        self.pet_tile.setToolTip("Zed — installed and running")
         grid.addWidget(self.pet_tile, 0, 0, alignment=Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
         left.addWidget(grid_panel, 1)
