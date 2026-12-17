@@ -37,6 +37,12 @@
         15
       ],
       "fps": 2
+    },
+    "held": {
+      "frames": [
+        6
+      ],
+      "fps": 1
     }
   },
   "behavior": {

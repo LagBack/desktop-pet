@@ -59,6 +59,7 @@ class DesktopPet(QWidget):
 
         # Movement is measured in pixels per second, not pixels per timer tick.
         self.target_x = float(self.x())
+        self.position_x = float(self.x())
         self.move_speed = 0.0
         self.last_tick = time.monotonic()
         self.hop_started = None
@@ -79,6 +80,8 @@ class DesktopPet(QWidget):
 
         self.load_position()
         self.base_y = self.y()
+        self.position_x = float(self.x())
+        self.target_x = self.position_x
         self.show()
         self.set_animation("idle")
         self.schedule_next_behavior(random.randint(1500, 3500))
@@ -155,6 +158,7 @@ class DesktopPet(QWidget):
     def start_rest(self, rest_type):
         self.state = rest_type
         self.target_x = float(self.x())
+        self.position_x = float(self.x())
         self.move_speed = 0.0
         self.hop_started = None
         self.set_animation(rest_type if rest_type in self.animations else "idle")
@@ -218,20 +222,38 @@ class DesktopPet(QWidget):
             return
 
         if self.state in ("walk", "run"):
-            dx = self.target_x - self.x()
-            if abs(dx) <= 2:
-                self.move(round(self.target_x), self.base_y)
-                self.move_speed = 0
+            dx = self.target_x - self.position_x
+
+            # Reaching the destination ends movement and the walk cycle together.
+            if abs(dx) <= 0.75:
+                self.position_x = float(self.target_x)
+                self.move(round(self.position_x), self.base_y)
+                self.move_speed = 0.0
+                self.hop_started = None
+                self.hop_pending = False
                 self.state = "idle"
                 self.set_animation("idle")
                 return
 
             self.direction = 1 if dx > 0 else -1
             step = min(abs(dx), self.move_speed * dt)
-            self.move(round(self.x() + self.direction * step), self.base_y)
+            if step <= 0:
+                self.move_speed = 0.0
+                self.state = "idle"
+                self.set_animation("idle")
+                return
 
-            # Occasionally add a small hop while travelling. The sheet has no
-            # dedicated jump frames, so this uses a quick vertical bounce.
+            # Accumulate fractional pixels instead of rounding every timer tick.
+            # This prevents slow movement from appearing to pause between pixels.
+            self.position_x += self.direction * step
+            self.move(round(self.position_x), self.base_y)
+
+            # The walk/run cycle is only active while the cat has a destination
+            # and is physically progressing toward it.
+            if self.current_animation != "walk":
+                self.set_animation("walk")
+
+            # A hop is a visual bounce while the horizontal movement continues.
             if self.hop_started is None and self.hop_pending:
                 self.hop_started = now
                 self.hop_pending = False
@@ -241,13 +263,20 @@ class DesktopPet(QWidget):
                 elapsed = now - self.hop_started
                 if elapsed >= self.hop_duration:
                     self.hop_started = None
-                    self.move(self.x(), self.base_y)
+                    self.move(round(self.position_x), self.base_y)
                 else:
                     phase = elapsed / self.hop_duration
                     height = math.sin(math.pi * phase) * (9 * self.scale / 4)
-                    self.move(self.x(), self.base_y - int(height))
+                    self.move(round(self.position_x), self.base_y - int(height))
         else:
+            # Resting states cannot retain a walk animation or a hop offset.
+            self.move_speed = 0.0
+            self.hop_started = None
+            self.hop_pending = False
+            self.position_x = float(self.x())
             self.move(self.x(), self.base_y)
+            if self.current_animation == "walk":
+                self.set_animation("idle")
 
     def load_position(self):
         SAVE_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -255,11 +284,15 @@ class DesktopPet(QWidget):
             try:
                 data = json.loads(SAVE_PATH.read_text(encoding="utf-8"))
                 self.move(int(data["x"]), int(data["y"]))
+                self.position_x = float(data["x"])
+                self.target_x = self.position_x
                 return
             except Exception:
                 pass
         screen = QApplication.primaryScreen().availableGeometry()
         self.move(screen.right() - self.width() - 40, screen.bottom() - self.height() - 60)
+        self.position_x = float(self.x())
+        self.target_x = self.position_x
 
     def save_position(self):
         SAVE_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -273,6 +306,9 @@ class DesktopPet(QWidget):
             self.dragging = True
             self.behavior_timer.stop()
             self.hop_started = None
+            self.move_speed = 0.0
+            self.state = "held"
+            self.set_animation("held")
             self.drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
             self.setCursor(Qt.CursorShape.ClosedHandCursor)
             event.accept()
@@ -284,6 +320,8 @@ class DesktopPet(QWidget):
         if self.dragging and event.buttons() & Qt.MouseButton.LeftButton:
             new_pos = event.globalPosition().toPoint() - self.drag_offset
             self.move(new_pos)
+            self.position_x = float(new_pos.x())
+            self.target_x = self.position_x
             self.base_y = new_pos.y()
             event.accept()
 
@@ -293,6 +331,8 @@ class DesktopPet(QWidget):
             self.unsetCursor()
             self.state = "idle"
             self.set_animation("idle")
+            self.position_x = float(self.x())
+            self.target_x = self.position_x
             self.save_position()
             self.schedule_next_behavior(random.randint(2500, 6000))
             event.accept()
