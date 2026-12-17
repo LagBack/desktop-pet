@@ -6,7 +6,8 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QPoint
-from PySide6.QtGui import QAction, QImage, QPixmap, QTransform
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
+from PySide6.QtGui import QAction, QImage, QPixmap, QTransform, QIcon
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget, QSystemTrayIcon, QStyle
 
 ROOT = Path(__file__).resolve().parent
@@ -371,12 +372,46 @@ if __name__ == "__main__":
 
     app = QApplication(sys.argv)
     app.setApplicationName("Desktop Pets")
+    app_icon = QIcon(str(Path(__file__).resolve().parent / "favicon.ico"))
+    app.setWindowIcon(app_icon)
     app.setQuitOnLastWindowClosed(False)
+
+    # A second launch asks the existing process to open its manager instead
+    # of creating another pet or another tray icon.
+    server_name = "DesktopPets_LagBack_DesktopPet"
+    server = QLocalServer()
+
+    if not server.listen(server_name):
+        socket = QLocalSocket()
+        socket.connectToServer(server_name)
+        if socket.waitForConnected(500):
+            socket.write(b"open")
+            socket.waitForBytesWritten(500)
+            socket.disconnectFromServer()
+            sys.exit(0)
+
+        # The server name can remain after an unexpected process exit.
+        QLocalServer.removeServer(server_name)
+        if not server.listen(server_name):
+            sys.exit(1)
 
     pet = DesktopPet()
     manager = PetManager(pet)
 
-    tray = QSystemTrayIcon(app.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon), app)
+    def handle_activation_request():
+        while server.hasPendingConnections():
+            connection = server.nextPendingConnection()
+            if connection.waitForReadyRead(500):
+                if bytes(connection.readAll()).strip() == b"open":
+                    manager.show()
+                    manager.raise_()
+                    manager.activateWindow()
+            connection.disconnectFromServer()
+            connection.deleteLater()
+
+    server.newConnection.connect(handle_activation_request)
+
+    tray = QSystemTrayIcon(app_icon, app)
     tray.setToolTip("Desktop Pets")
 
     tray_menu = QMenu()
@@ -384,30 +419,27 @@ if __name__ == "__main__":
     open_manager_action.triggered.connect(manager.show)
     tray_menu.addAction(open_manager_action)
 
-    toggle_pet_action = QAction("Hide pet", tray_menu)
-    def update_tray_label():
-        toggle_pet_action.setText("Hide pet" if pet.isVisible() else "Show pet")
-    toggle_pet_action.triggered.connect(
-        lambda: (pet.hide() if pet.isVisible() else pet.show(), update_tray_label())
-    )
-    tray_menu.addAction(toggle_pet_action)
-
     tray_menu.addSeparator()
+    remove_pet_action = QAction("Remove pet", tray_menu)
+    remove_pet_action.triggered.connect(manager.remove_pet)
+    tray_menu.addAction(remove_pet_action)
+
     pause_action = QAction("Pause", tray_menu)
-    pause_action.triggered.connect(pet.toggle_pause)
+    pause_action.triggered.connect(manager.toggle_pause)
     tray_menu.addAction(pause_action)
 
-    def update_pause_label():
-        pause_action.setText("Resume" if pet.paused else "Pause")
-    pause_action.triggered.connect(update_pause_label)
+    def update_tray_actions():
+        removed = manager.pet_removed
+        remove_pet_action.setEnabled(not removed)
+        pause_action.setEnabled(not removed)
+        pause_action.setText("Resume" if not removed and pet.paused else "Pause")
 
     tray_menu.addSeparator()
     quit_action = QAction("Quit Desktop Pets", tray_menu)
     quit_action.triggered.connect(app.quit)
     tray_menu.addAction(quit_action)
 
-    tray_menu.aboutToShow.connect(update_tray_label)
-    tray_menu.aboutToShow.connect(update_pause_label)
+    tray_menu.aboutToShow.connect(update_tray_actions)
     tray.setContextMenu(tray_menu)
     tray.activated.connect(
         lambda reason: manager.show()

@@ -1,3 +1,5 @@
+import time
+
 from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
@@ -12,6 +14,9 @@ QWidget {
     color: #e5eaf0;
     font-family: "Segoe UI";
     font-size: 10pt;
+}
+QLabel {
+    background: transparent;
 }
 QTabWidget::pane {
     border: 1px solid #344252;
@@ -84,6 +89,7 @@ class PetManager(QWidget):
     def __init__(self, pet):
         super().__init__()
         self.pet = pet
+        self.pet_removed = False
         self.setWindowTitle("Desktop Pets")
         self.setMinimumSize(760, 500)
         self.resize(900, 570)
@@ -233,11 +239,15 @@ class PetManager(QWidget):
         right.addWidget(separator)
 
         actions = QHBoxLayout()
-        self.visibility_button = QPushButton()
-        self.visibility_button.clicked.connect(self.toggle_visibility)
+        self.remove_button = QPushButton("Remove pet")
+        self.remove_button.clicked.connect(self.remove_pet)
+        self.restore_button = QPushButton("Bring pet back")
+        self.restore_button.clicked.connect(self.restore_pet)
+        self.restore_button.hide()
         self.pause_button = QPushButton()
         self.pause_button.clicked.connect(self.toggle_pause)
-        actions.addWidget(self.visibility_button)
+        actions.addWidget(self.remove_button)
+        actions.addWidget(self.restore_button)
         actions.addWidget(self.pause_button)
         right.addLayout(actions)
 
@@ -245,32 +255,71 @@ class PetManager(QWidget):
         outer.addWidget(details, 2)
         return page
 
-    def toggle_visibility(self):
-        if self.pet.isVisible():
-            self.pet.hide()
-        else:
-            self.pet.show()
+    def remove_pet(self):
+        if self.pet_removed:
+            return
+
+        self.pet.save_position()
+        self.pet.animation_timer.stop()
+        self.pet.move_timer.stop()
+        self.pet.behavior_timer.stop()
+        self.pet.hide()
+        self.pet_removed = True
+
+        self.pet_status.setText("This pet is removed from the desktop.")
+        self.detail_state.setText("Removed")
+        self.remove_button.hide()
+        self.restore_button.show()
+        self.pause_button.setEnabled(False)
+        self.header_status.setText("No active pets")
+
+    def restore_pet(self):
+        if not self.pet_removed:
+            return
+
+        self.pet_removed = False
+        self.pet.last_tick = time.monotonic()
+        self.pet.state = "idle"
+        self.pet.move_speed = 0.0
+        self.pet.hop_started = None
+        self.pet.hop_pending = False
+        self.pet.set_animation("idle")
+        self.pet.show()
+        self.pet.move_timer.start(16)
+
+        if not self.pet.paused:
+            self.pet.schedule_next_behavior(1800)
+
+        self.restore_button.hide()
+        self.remove_button.show()
+        self.pause_button.setEnabled(True)
         self.refresh()
 
     def toggle_pause(self):
+        if self.pet_removed:
+            return
         self.pet.toggle_pause()
         self.refresh()
 
     def refresh(self):
-        visible = self.pet.isVisible()
-        paused = self.pet.paused
+        if self.pet_removed:
+            self.header_status.setText("No active pets")
+            self.detail_state.setText("Removed")
+            self.pet_status.setText("This pet has been removed from the desktop.")
+            self.remove_button.hide()
+            self.restore_button.show()
+            self.pause_button.setEnabled(False)
+            return
 
-        if not visible:
-            status = "Hidden"
-        elif paused:
-            status = "Paused"
-        else:
-            status = self.pet.state.capitalize()
+        paused = self.pet.paused
+        status = "Paused" if paused else self.pet.state.capitalize()
 
         self.header_status.setText("Application paused" if paused else "Application running")
-        self.detail_state.setText("Hidden" if not visible else ("Paused" if paused else "Active"))
+        self.detail_state.setText("Paused" if paused else "Active")
         self.pet_status.setText(f"Current state: {status}")
-        self.visibility_button.setText("Show pet" if not visible else "Hide pet")
+        self.restore_button.hide()
+        self.remove_button.show()
+        self.pause_button.setEnabled(True)
         self.pause_button.setText("Resume" if paused else "Pause")
 
     def closeEvent(self, event):
