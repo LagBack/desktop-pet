@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QPoint
 from PySide6.QtGui import QAction, QImage, QPixmap, QTransform
-from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget, QSystemTrayIcon, QStyle
 
 ROOT = Path(__file__).resolve().parent
 PET_DIR = ROOT / "pets" / "cat"
@@ -376,9 +376,7 @@ if __name__ == "__main__":
     pet = DesktopPet()
     manager = PetManager(pet)
 
-    tray = QSystemTrayIcon(app.style().standardIcon(
-        app.style().StandardPixmap.SP_ComputerIcon
-    ), app)
+    tray = QSystemTrayIcon(app.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon), app)
     tray.setToolTip("Desktop Pets")
 
     tray_menu = QMenu()
@@ -408,6 +406,8 @@ if __name__ == "__main__":
     quit_action.triggered.connect(app.quit)
     tray_menu.addAction(quit_action)
 
+    tray_menu.aboutToShow.connect(update_tray_label)
+    tray_menu.aboutToShow.connect(update_pause_label)
     tray.setContextMenu(tray_menu)
     tray.activated.connect(
         lambda reason: manager.show()
