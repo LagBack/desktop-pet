@@ -115,10 +115,14 @@ class PetManager(QWidget):
         row.setContentsMargins(14, 14, 14, 14)
         row.setSpacing(16)
 
-        preview = QLabel("🐈")
+        preview = QLabel()
         preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         preview.setFixedSize(76, 76)
-        preview.setStyleSheet("background:#202124; border:1px solid #414348; font-size:32pt;")
+        preview.setStyleSheet("background:#202124; border:1px solid #414348;")
+        preview.setPixmap(self.pet.frames[0].scaled(
+            64, 64, Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.FastTransformation
+        ))
         row.addWidget(preview)
 
         details = QVBoxLayout()
