@@ -4,7 +4,7 @@
 Install Python 3.10+, then double-click `run.bat`.
 
 ## Controls
-- Left-click and drag: move the cat.
+- Left-click and drag: move Zed.
 - Right-click: pause/resume or quit.
 - Position is saved in `data/settings.json`.
 
