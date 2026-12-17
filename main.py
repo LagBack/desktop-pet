@@ -434,6 +434,11 @@ if __name__ == "__main__":
         pause_action.setEnabled(not removed)
         pause_action.setText("Resume" if not removed and pet.paused else "Pause")
 
+    tray_menu.addSeparator()
+    quit_action = QAction("Quit Desktop Pets", tray_menu)
+    quit_action.triggered.connect(app.quit)
+    tray_menu.addAction(quit_action)
+
     tray_menu.aboutToShow.connect(update_tray_actions)
     tray.setContextMenu(tray_menu)
     tray.activated.connect(
