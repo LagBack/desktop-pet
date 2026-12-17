@@ -1,0 +1,76 @@
+{
+  "id": "orange_cat",
+  "name": "Orange Cat",
+  "frame_width": 32,
+  "frame_height": 32,
+  "scale": 4,
+  "animations": {
+    "idle": {
+      "frames": [
+        0,
+        4
+      ],
+      "fps": 2
+    },
+    "walk": {
+      "frames": [
+        1,
+        2,
+        5,
+        6,
+        9,
+        10
+      ],
+      "fps": 5
+    },
+    "sit": {
+      "frames": [
+        11
+      ],
+      "fps": 1
+    },
+    "sleep": {
+      "frames": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "fps": 2
+    }
+  },
+  "behavior": {
+    "idle_seconds": [
+      5,
+      12
+    ],
+    "sit_seconds": [
+      5,
+      11
+    ],
+    "sleep_seconds": [
+      12,
+      24
+    ],
+    "walk_distance": [
+      90,
+      260
+    ],
+    "walk_speed": [
+      22,
+      38
+    ],
+    "run_distance": [
+      120,
+      300
+    ],
+    "run_speed": [
+      75,
+      115
+    ],
+    "run_chance": 0.22,
+    "sit_chance": 0.18,
+    "sleep_chance": 0.1,
+    "jump_chance_after_walk": 0.3
+  }
+}
