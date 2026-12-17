@@ -15,6 +15,9 @@ QWidget {
     font-family: "Segoe UI";
     font-size: 10pt;
 }
+QLabel {
+    background: transparent;
+}
 QTabWidget::pane {
     border: 1px solid #344252;
     background: #1c2632;
