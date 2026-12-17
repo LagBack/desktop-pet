@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QPoint
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
-from PySide6.QtGui import QAction, QImage, QPixmap, QTransform
+from PySide6.QtGui import QAction, QImage, QPixmap, QTransform, QIcon
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget, QSystemTrayIcon, QStyle
 
 ROOT = Path(__file__).resolve().parent
@@ -372,6 +372,8 @@ if __name__ == "__main__":
 
     app = QApplication(sys.argv)
     app.setApplicationName("Desktop Pets")
+    app_icon = QIcon(str(Path(__file__).resolve().parent / "favicon.ico"))
+    app.setWindowIcon(app_icon)
     app.setQuitOnLastWindowClosed(False)
 
     # A second launch asks the existing process to open its manager instead
@@ -409,9 +411,7 @@ if __name__ == "__main__":
 
     server.newConnection.connect(handle_activation_request)
 
-    tray = QSystemTrayIcon(
-        app.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon), app
-    )
+    tray = QSystemTrayIcon(app_icon, app)
     tray.setToolTip("Desktop Pets")
 
     tray_menu = QMenu()
