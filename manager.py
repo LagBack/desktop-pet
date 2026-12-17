@@ -1,95 +1,131 @@
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QSize
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QFrame, QTabWidget, QCheckBox, QFormLayout, QSizePolicy
+    QFrame, QTabWidget, QFormLayout, QGridLayout, QToolButton,
+    QSizePolicy
 )
 
 
 STYLE = """
 QWidget {
-    background: #202124;
-    color: #e6e6e6;
+    background: #171e27;
+    color: #e5eaf0;
     font-family: "Segoe UI";
     font-size: 10pt;
 }
 QTabWidget::pane {
-    border: 1px solid #3b3d40;
-    background: #252629;
+    border: 1px solid #344252;
+    background: #1c2632;
     top: -1px;
 }
+QTabBar {
+    background: #171e27;
+}
 QTabBar::tab {
-    background: #202124;
-    color: #aeb0b4;
-    border: 1px solid #3b3d40;
-    padding: 8px 16px;
-    margin-right: 2px;
+    background: #202b38;
+    color: #aebbc9;
+    border: 1px solid #344252;
+    padding: 9px 18px;
+    margin-right: 3px;
+    min-width: 76px;
 }
 QTabBar::tab:selected {
-    background: #2b2d30;
+    background: #2a3949;
     color: #ffffff;
-    border-bottom: 2px solid #d58a45;
+    border-bottom: 2px solid #67a9cf;
 }
 QPushButton {
-    background: #34363a;
-    color: #eeeeee;
-    border: 1px solid #4a4c50;
+    background: #2a3949;
+    color: #e9f0f6;
+    border: 1px solid #405367;
     padding: 7px 12px;
     min-height: 18px;
 }
-QPushButton:hover { background: #414348; }
-QPushButton:pressed { background: #292a2d; }
-QPushButton:disabled { color: #77797d; background: #292a2d; }
+QPushButton:hover { background: #35495d; }
+QPushButton:pressed { background: #202c39; }
+QPushButton:disabled {
+    color: #778594;
+    background: #202a35;
+    border-color: #303d4b;
+}
+QToolButton {
+    background: #202b38;
+    color: #dce5ed;
+    border: 1px solid #344252;
+    padding: 9px;
+    text-align: center;
+}
+QToolButton:hover { background: #29394a; border-color: #52718b; }
+QToolButton:checked {
+    background: #2a4053;
+    border: 1px solid #6ba6c8;
+    color: #ffffff;
+}
 QCheckBox { spacing: 8px; }
 QCheckBox::indicator { width: 14px; height: 14px; }
-QLabel#muted { color: #a1a3a7; }
-QLabel#sectionTitle { font-size: 12pt; font-weight: 600; }
+QLabel#muted { color: #aab7c4; }
+QLabel#sectionTitle { font-size: 12pt; font-weight: 600; color: #f2f5f8; }
+QLabel#appTitle { font-size: 15pt; font-weight: 600; color: #f4f7fa; }
+QLabel#petName { font-size: 15pt; font-weight: 600; color: #f4f7fa; }
 QFrame#panel {
-    background: #292b2f;
-    border: 1px solid #3b3d40;
+    background: #202b38;
+    border: 1px solid #344252;
+}
+QFrame#preview {
+    background: #141b23;
+    border: 1px solid #344252;
 }
 """
 
 
 class PetManager(QWidget):
-    """Compact control window for the running desktop pets."""
+    """Library-style control window for the running desktop pets."""
 
     def __init__(self, pet):
         super().__init__()
         self.pet = pet
         self.setWindowTitle("Desktop Pets")
-        self.setMinimumSize(620, 420)
-        self.resize(700, 470)
+        self.setMinimumSize(760, 500)
+        self.resize(900, 570)
         self.setStyleSheet(STYLE)
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(22, 18, 22, 18)
-        root.setSpacing(14)
+        root.setContentsMargins(16, 12, 16, 12)
+        root.setSpacing(10)
 
         header = QHBoxLayout()
-        title_group = QVBoxLayout()
-        title = QLabel("Desktop Pets")
-        title.setObjectName("sectionTitle")
-        subtitle = QLabel("Manage your desktop companions")
-        subtitle.setObjectName("muted")
-        title_group.addWidget(title)
-        title_group.addWidget(subtitle)
-        header.addLayout(title_group)
+        header.setSpacing(18)
+
+        brand = QVBoxLayout()
+        brand.setSpacing(0)
+        app_title = QLabel("Desktop Pets")
+        app_title.setObjectName("appTitle")
+        app_subtitle = QLabel("COMPANION LIBRARY")
+        app_subtitle.setObjectName("muted")
+        app_subtitle.setStyleSheet("font-size:8pt; letter-spacing:1px;")
+        brand.addWidget(app_title)
+        brand.addWidget(app_subtitle)
+        header.addLayout(brand)
         header.addStretch()
+
         self.header_status = QLabel()
         self.header_status.setObjectName("muted")
         header.addWidget(self.header_status, alignment=Qt.AlignmentFlag.AlignVCenter)
         root.addLayout(header)
 
         self.tabs = QTabWidget()
-        root.addWidget(self.tabs, 1)
-        self.tabs.addTab(self._pets_page(), "Pets")
+        self.tabs.setDocumentMode(True)
+        self.tabs.addTab(self._library_page(), "Pets")
         self.tabs.addTab(self._settings_page(), "Settings")
-        self.tabs.addTab(self._about_page(), "About")
+        root.addWidget(self.tabs, 1)
 
         footer = QHBoxLayout()
-        footer.addWidget(QLabel("Desktop Pets  •  Early development"))
+        footer_label = QLabel("Pets continue running when this window is closed.")
+        footer_label.setObjectName("muted")
+        footer.addWidget(footer_label)
         footer.addStretch()
-        close_button = QPushButton("Close")
+        close_button = QPushButton("Minimize to tray")
         close_button.clicked.connect(self.hide)
         footer.addWidget(close_button)
         root.addLayout(footer)
@@ -99,68 +135,123 @@ class PetManager(QWidget):
         self.refresh_timer.start(500)
         self.refresh()
 
-    def _pets_page(self):
+    def _library_page(self):
         page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(12)
+        outer = QHBoxLayout(page)
+        outer.setContentsMargins(12, 12, 12, 12)
+        outer.setSpacing(12)
 
-        heading = QLabel("Your pets")
+        # Left: installed pet library.
+        library = QWidget()
+        library.setMinimumWidth(330)
+        library.setMaximumWidth(430)
+        left = QVBoxLayout(library)
+        left.setContentsMargins(0, 0, 0, 0)
+        left.setSpacing(10)
+
+        library_header = QHBoxLayout()
+        heading = QLabel("Installed")
         heading.setObjectName("sectionTitle")
-        layout.addWidget(heading)
+        self.pet_count = QLabel("1 pet")
+        self.pet_count.setObjectName("muted")
+        library_header.addWidget(heading)
+        library_header.addStretch()
+        library_header.addWidget(self.pet_count)
+        left.addLayout(library_header)
 
-        panel = QFrame()
-        panel.setObjectName("panel")
-        row = QHBoxLayout(panel)
-        row.setContentsMargins(14, 14, 14, 14)
-        row.setSpacing(16)
+        grid_panel = QFrame()
+        grid_panel.setObjectName("panel")
+        grid = QGridLayout(grid_panel)
+        grid.setContentsMargins(10, 10, 10, 10)
+        grid.setSpacing(8)
 
-        preview = QLabel()
-        preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        preview.setFixedSize(76, 76)
-        preview.setStyleSheet("background:#202124; border:1px solid #414348;")
-        preview.setPixmap(self.pet.frames[0].scaled(
-            64, 64, Qt.AspectRatioMode.KeepAspectRatio,
+        source_pixmap = self.pet.frames[0]
+        tile_pixmap = source_pixmap.scaled(
+            92, 92, Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.FastTransformation
+        )
+        self.pet_tile = QToolButton()
+        self.pet_tile.setCheckable(True)
+        self.pet_tile.setChecked(True)
+        self.pet_tile.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        self.pet_tile.setIcon(QIcon(tile_pixmap))
+        self.pet_tile.setIconSize(QSize(92, 92))
+        self.pet_tile.setText("Orange Cat")
+        self.pet_tile.setFixedSize(148, 148)
+        self.pet_tile.setToolTip("Orange Cat — installed and running")
+        grid.addWidget(self.pet_tile, 0, 0, alignment=Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+
+        self.add_tile = QToolButton()
+        self.add_tile.setText("＋\nAdd pet")
+        self.add_tile.setEnabled(False)
+        self.add_tile.setFixedSize(148, 148)
+        self.add_tile.setToolTip("Additional pet profiles are not supported yet.")
+        grid.addWidget(self.add_tile, 0, 1, alignment=Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+
+        left.addWidget(grid_panel, 1)
+
+        library_note = QLabel("Pet profiles from your collection will appear here.")
+        library_note.setObjectName("muted")
+        library_note.setWordWrap(True)
+        left.addWidget(library_note)
+
+        # Right: selected pet details, preview and actions.
+        details = QFrame()
+        details.setObjectName("panel")
+        details.setMinimumWidth(300)
+        right = QVBoxLayout(details)
+        right.setContentsMargins(14, 14, 14, 14)
+        right.setSpacing(10)
+
+        details_header = QHBoxLayout()
+        details_title = QLabel("Pet details")
+        details_title.setObjectName("sectionTitle")
+        self.detail_state = QLabel()
+        self.detail_state.setObjectName("muted")
+        details_header.addWidget(details_title)
+        details_header.addStretch()
+        details_header.addWidget(self.detail_state)
+        right.addLayout(details_header)
+
+        preview_frame = QFrame()
+        preview_frame.setObjectName("preview")
+        preview_frame.setMinimumHeight(190)
+        preview_frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        preview_layout = QVBoxLayout(preview_frame)
+        preview_layout.setContentsMargins(8, 8, 8, 8)
+        self.preview = QLabel()
+        self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview.setPixmap(source_pixmap.scaled(
+            192, 192, Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.FastTransformation
         ))
-        row.addWidget(preview)
+        preview_layout.addWidget(self.preview)
+        right.addWidget(preview_frame, 1)
 
-        details = QVBoxLayout()
-        name = QLabel("Orange Cat")
-        name.setObjectName("sectionTitle")
+        pet_name = QLabel("Orange Cat")
+        pet_name.setObjectName("petName")
+        right.addWidget(pet_name)
+
         self.pet_status = QLabel()
         self.pet_status.setObjectName("muted")
-        details.addWidget(name)
-        details.addWidget(self.pet_status)
-        details.addStretch()
-        row.addLayout(details, 1)
+        right.addWidget(self.pet_status)
 
-        controls = QVBoxLayout()
+        separator = QFrame()
+        separator.setFrameShape(QFrame.Shape.HLine)
+        separator.setStyleSheet("color:#344252;")
+        right.addWidget(separator)
+
+        actions = QHBoxLayout()
         self.visibility_button = QPushButton()
         self.visibility_button.clicked.connect(self.toggle_visibility)
         self.pause_button = QPushButton()
         self.pause_button.clicked.connect(self.toggle_pause)
-        controls.addWidget(self.visibility_button)
-        controls.addWidget(self.pause_button)
-        row.addLayout(controls)
-        layout.addWidget(panel)
+        actions.addWidget(self.visibility_button)
+        actions.addWidget(self.pause_button)
+        right.addLayout(actions)
 
-        add_row = QHBoxLayout()
-        add_label = QLabel("More companions")
-        add_label.setObjectName("sectionTitle")
-        add_row.addWidget(add_label)
-        add_row.addStretch()
-        add_button = QPushButton("Add pet")
-        add_button.setEnabled(False)
-        add_button.setToolTip("Support for additional pets is coming later.")
-        add_row.addWidget(add_button)
-        layout.addLayout(add_row)
-
-        note = QLabel("Additional pets will appear here when their profiles are added to the pets folder.")
-        note.setObjectName("muted")
-        note.setWordWrap(True)
-        layout.addWidget(note)
-        layout.addStretch()
+        outer.addWidget(library, 3)
+        outer.addWidget(details, 2)
         return page
 
     def _settings_page(self):
@@ -174,37 +265,19 @@ class PetManager(QWidget):
         layout.addWidget(heading)
 
         form = QFormLayout()
-        form.setHorizontalSpacing(28)
+        form.setHorizontalSpacing(32)
         form.setVerticalSpacing(14)
-        always_on_top = QLabel("Enabled")
-        always_on_top.setObjectName("muted")
-        form.addRow("Pet window", always_on_top)
-        scale = QLabel("4× (128 × 128 pixels)")
-        scale.setObjectName("muted")
-        form.addRow("Display scale", scale)
+        form.addRow("Pet window", QLabel("Always on top"))
+        form.addRow("Display scale", QLabel("4× (128 × 128 pixels)"))
         layout.addLayout(form)
 
-        note = QLabel("More settings will become available as the manager and pet system expand.")
+        note = QLabel(
+            "More options will be added here as the pet system expands. "
+            "For now, pet behavior and display settings remain in its profile."
+        )
         note.setObjectName("muted")
         note.setWordWrap(True)
         layout.addWidget(note)
-        layout.addStretch()
-        return page
-
-    def _about_page(self):
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(16, 16, 16, 16)
-        heading = QLabel("A small companion for your desktop.")
-        heading.setObjectName("sectionTitle")
-        description = QLabel(
-            "Desktop Pets is a lightweight desktop companion app. "
-            "Pets run independently of this manager window."
-        )
-        description.setObjectName("muted")
-        description.setWordWrap(True)
-        layout.addWidget(heading)
-        layout.addWidget(description)
         layout.addStretch()
         return page
 
@@ -222,15 +295,18 @@ class PetManager(QWidget):
     def refresh(self):
         visible = self.pet.isVisible()
         paused = self.pet.paused
-        self.header_status.setText("Running" if not paused else "Paused")
+
         if not visible:
             status = "Hidden"
         elif paused:
             status = "Paused"
         else:
             status = self.pet.state.capitalize()
-        self.pet_status.setText(f"Status: {status}")
-        self.visibility_button.setText("Hide pet" if visible else "Show pet")
+
+        self.header_status.setText("Application paused" if paused else "Application running")
+        self.detail_state.setText("Hidden" if not visible else ("Paused" if paused else "Active"))
+        self.pet_status.setText(f"Current state: {status}")
+        self.visibility_button.setText("Show pet" if not visible else "Hide pet")
         self.pause_button.setText("Resume" if paused else "Pause")
 
     def closeEvent(self, event):
