@@ -1,3 +1,5 @@
+import time
+
 from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
@@ -273,7 +275,7 @@ class PetManager(QWidget):
             return
 
         self.pet_removed = False
-        self.pet.last_tick = __import__("time").monotonic()
+        self.pet.last_tick = time.monotonic()
         self.pet.state = "idle"
         self.pet.move_speed = 0.0
         self.pet.hop_started = None
