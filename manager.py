@@ -2,8 +2,7 @@ from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QFrame, QTabWidget, QFormLayout, QGridLayout, QToolButton,
-    QSizePolicy
+    QFrame, QTabWidget, QGridLayout, QToolButton, QSizePolicy
 )
 
 
@@ -117,7 +116,6 @@ class PetManager(QWidget):
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
         self.tabs.addTab(self._library_page(), "Pets")
-        self.tabs.addTab(self._settings_page(), "Settings")
         root.addWidget(self.tabs, 1)
 
         footer = QHBoxLayout()
@@ -180,13 +178,6 @@ class PetManager(QWidget):
         self.pet_tile.setFixedSize(148, 148)
         self.pet_tile.setToolTip("Orange Cat — installed and running")
         grid.addWidget(self.pet_tile, 0, 0, alignment=Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-
-        self.add_tile = QToolButton()
-        self.add_tile.setText("＋\nAdd pet")
-        self.add_tile.setEnabled(False)
-        self.add_tile.setFixedSize(148, 148)
-        self.add_tile.setToolTip("Additional pet profiles are not supported yet.")
-        grid.addWidget(self.add_tile, 0, 1, alignment=Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
         left.addWidget(grid_panel, 1)
 
@@ -252,33 +243,6 @@ class PetManager(QWidget):
 
         outer.addWidget(library, 3)
         outer.addWidget(details, 2)
-        return page
-
-    def _settings_page(self):
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(14)
-
-        heading = QLabel("General")
-        heading.setObjectName("sectionTitle")
-        layout.addWidget(heading)
-
-        form = QFormLayout()
-        form.setHorizontalSpacing(32)
-        form.setVerticalSpacing(14)
-        form.addRow("Pet window", QLabel("Always on top"))
-        form.addRow("Display scale", QLabel("4× (128 × 128 pixels)"))
-        layout.addLayout(form)
-
-        note = QLabel(
-            "More options will be added here as the pet system expands. "
-            "For now, pet behavior and display settings remain in its profile."
-        )
-        note.setObjectName("muted")
-        note.setWordWrap(True)
-        layout.addWidget(note)
-        layout.addStretch()
         return page
 
     def toggle_visibility(self):
