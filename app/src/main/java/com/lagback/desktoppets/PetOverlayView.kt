@@ -11,6 +11,7 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.ViewConfiguration
 import kotlin.random.Random
 
 class PetOverlayView(context: Context) : View(context) {
@@ -34,7 +35,10 @@ class PetOverlayView(context: Context) : View(context) {
     private var dragging = false
     private var touchOffsetX = 0f
     private var touchOffsetY = 0f
+    private var downRawX = 0f
+    private var downRawY = 0f
     private var lastTapAt = 0L
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var lastFrameAt = 0L
     private var lastUpdateAt = 0L
     private var nextBehaviorAt = System.currentTimeMillis() + 2500L
@@ -156,14 +160,23 @@ class PetOverlayView(context: Context) : View(context) {
         val params = layoutParams as? WindowManager.LayoutParams ?: return false
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
-                dragging = true
-                moveSpeed = 0f
+                downRawX = event.rawX
+                downRawY = event.rawY
                 touchOffsetX = event.rawX - params.x
                 touchOffsetY = event.rawY - params.y
-                setState("held")
+                dragging = false
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (!dragging) {
+                    val dx = event.rawX - downRawX
+                    val dy = event.rawY - downRawY
+                    if (kotlin.math.hypot(dx.toDouble(), dy.toDouble()) > touchSlop) {
+                        dragging = true
+                        moveSpeed = 0f
+                        setState("held")
+                    }
+                }
                 if (dragging) {
                     params.x = (event.rawX - touchOffsetX).toInt()
                     params.y = (event.rawY - touchOffsetY).toInt()
@@ -172,17 +185,20 @@ class PetOverlayView(context: Context) : View(context) {
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                dragging = false
-                setState("idle")
                 val now = System.currentTimeMillis()
-                if (now - lastTapAt < 350L) {
+                if (dragging) {
+                    dragging = false
+                    setState("idle")
+                    nextBehaviorAt = now + 2000L
+                } else if (now - lastTapAt < 350L) {
+                    // A double tap toggles pause without changing the current
+                    // state or animation frame.
                     paused = !paused
                     lastTapAt = 0L
                 } else {
                     lastTapAt = now
                 }
                 lastUpdateAt = now
-                nextBehaviorAt = now + 2000L
                 return true
             }
         }
